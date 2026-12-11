@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Data Gateway — RBAC Policy & RAG Verification Portal</title>
+  <style>
+    :root {
+      --font-scale: 1;
+      --bg-page: #F4F7FA;
+      --bg-card: #FFFFFF;
+      --bg-pane: #F8FAFC;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --amber: #D97706;
+      --amber-hover: #B45309;
+      --allow: #15803D;
+      --allow-bg: #DCFCE7;
+      --allow-border: #86EFAC;
+      --deny: #B91C1C;
+      --deny-bg: #FEE2E2;
+      --deny-border: #FCA5A5;
+      --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      font-size: calc(16px * var(--font-scale));
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #FEF3C7;
+      border: 1px solid #FDE68A;
+      display: grid;
+      place-items: center;
+      color: #B45309;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .font-group {
+      display: inline-flex;
+      background: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .font-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.75rem;
+      padding: 0.3rem 0.55rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .font-btn.active {
+      background: var(--text-primary);
+      color: #FFFFFF;
+    }
+
+    .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.36rem 0.75rem;
+      border-radius: 999px;
+      background: #ECFDF5;
+      color: #065F46;
+      border: 1px solid #A7F3D0;
+    }
+
+    .health-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10B981;
+    }
+
+    /* Main Centered Stage */
+    .stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+    }
+
+    .stage.workspace-mode {
+      align-items: flex-start;
+    }
+
+    /* Split Verification Card */
+    .split-card {
+      width: 100%;
+      max-width: 960px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 42% 58%;
+      overflow: hidden;
+    }
+
+    @media (max-width: 820px) {
+      .split-card {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .left-pane {
+      background: var(--bg-pane);
+      border-right: 1px solid var(--border);
+      padding: 2.25rem 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+
+    @media (max-width: 820px) {
+      .left-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    .emblem-box {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      display: grid;
+      place-items: center;
+      color: var(--amber);
+      margin-bottom: 1.35rem;
+    }
+
+    .micro-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 0.45rem;
+    }
+
+    .left-heading {
+      margin: 0 0 0.7rem;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .left-desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.58;
+    }
+
+    .enclave-box {
+      border-left: 3px solid var(--text-primary);
+      padding: 0.25rem 0 0.25rem 0.9rem;
+    }
+
+    .enclave-title {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      margin-bottom: 0.35rem;
+    }
+
+    .enclave-text {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.48;
+    }
+
+    /* Right Pane */
+    .right-pane {
+      background: var(--bg-card);
+      padding: 2rem 2.25rem;
+    }
+
+    .auth-tabs {
+      display: flex;
+      gap: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.35rem;
+    }
+
+    .auth-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0.55rem 0.15rem 0.7rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: -1px;
+    }
+
+    .auth-tab.active {
+      color: var(--text-primary);
+      border-bottom-color: var(--text-primary);
+    }
+
+    .field-group {
+      margin-bottom: 1rem;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.38rem;
+    }
+
+    .field-label {
+      font-size: 0.71rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .helper-link {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #2563EB;
+      cursor: pointer;
+    }
+    .helper-link:hover { text-decoration: underline; }
+
+    /* Role Segmented Pills */
+    .role-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+
+    .role-pill-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-pane);
+      color: var(--text-secondary);
+      padding: 0.55rem 0.65rem;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .role-pill-btn.active {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+    }
+
+    .role-scope-note {
+      margin-top: 0.4rem;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      background: var(--bg-pane);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.38rem 0.65rem;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 0.8rem;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+    }
+
+    .input-field {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 0.66rem 2.4rem 0.66rem 2.4rem;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      background: #FFFFFF;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-field.no-left-icon {
+      padding-left: 0.85rem;
+    }
+
+    .input-field:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 0.65rem;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0.25rem;
+      display: flex;
+    }
+
+    /* CAPTCHA Row */
+    .captcha-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .captcha-box {
+      flex: 1;
+      height: 46px;
+      background: #E2E8F0;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .icon-square-btn {
+      width: 42px;
+      height: 46px;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      border-radius: 8px;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .icon-square-btn:hover { background: var(--bg-pane); }
+
+    .cta-btn {
+      width: 100%;
+      background: var(--amber);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      padding: 0.8rem 1.2rem;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      margin-top: 0.35rem;
+    }
+
+    .cta-btn:hover { background: var(--amber-hover); }
+    .cta-btn:disabled { opacity: 0.65; cursor: wait; }
+
+    .auth-error {
+      margin-top: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      background: var(--deny-bg);
+      border: 1px solid var(--deny-border);
+      color: var(--deny);
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    /* Quick Switcher Cards */
+    .quick-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .quick-card {
+      border: 1px solid var(--border);
+      background: var(--bg-pane);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+    }
+
+    .quick-card h4 { margin: 0 0 0.2rem; font-size: 0.92rem; }
+    .quick-card p { margin: 0; font-size: 0.78rem; color: var(--text-secondary); }
+
+    .quick-go {
+      background: var(--amber);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 0.9rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .quick-go:hover { background: var(--amber-hover); }
+
+    /* Workspace View (Post-Verification) */
+    .workspace {
+      display: none;
+      width: 100%;
+      max-width: 1180px;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .session-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 1.1rem 1.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .role-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: var(--text-primary);
+      color: #FFFFFF;
+    }
+
+    .scope-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.38rem;
+      margin-top: 0.45rem;
+    }
+
+    .scope-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      background: var(--bg-pane);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .lock-btn {
+      background: #FFFFFF;
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 0.55rem 0.95rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lock-btn:hover { background: var(--bg-pane); }
+
+    .ws-tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .ws-tab {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0.55rem 1rem;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ws-tab.active {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+    }
+
+    .ws-panel { display: none; }
+    .ws-panel.active { display: block; }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .textarea-field {
+      width: 100%;
+      min-height: 76px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      resize: vertical;
+      outline: none;
+    }
+    .textarea-field:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin: 0.75rem 0;
+    }
+
+    .preset-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-pane);
+      color: var(--text-primary);
+      border-radius: 7px;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-chip:hover { border-color: var(--amber); }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .select-field {
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.82rem;
+      background: #FFFFFF;
+      color: var(--text-primary);
+      font-family: inherit;
+    }
+
+    .secondary-btn {
+      background: var(--bg-pane);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 0.6rem 1rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .secondary-btn:hover { background: #E2E8F0; }
+
+    .pep-banner {
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.86rem;
+      border: 1px solid;
+    }
+    .pep-banner.ALLOW {
+      background: var(--allow-bg);
+      border-color: var(--allow-border);
+      color: #14532D;
+    }
+    .pep-banner.DENY {
+      background: var(--deny-bg);
+      border-color: var(--deny-border);
+      color: #7F1D1D;
+    }
+
+    .pep-badge {
+      display: inline-block;
+      padding: 0.16rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-right: 0.5rem;
+    }
+    .pep-badge.ALLOW { background: var(--allow); }
+    .pep-badge.DENY { background: var(--deny); }
+
+    pre.code-block {
+      background: var(--bg-pane);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 0.9rem 1rem;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      margin: 0.5rem 0 0;
+      color: var(--text-primary);
+    }
+
+    .chunk-item {
+      border: 1px solid var(--border);
+      background: var(--bg-pane);
+      border-radius: 9px;
+      padding: 0.75rem 0.9rem;
+      margin-top: 0.6rem;
+    }
+
+    .chunk-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 0.35rem;
+    }
+
+    .template-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .template-card {
+      border: 1px solid var(--border);
+      background: var(--bg-pane);
+      border-radius: 10px;
+      padding: 0.95rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .table-wrap {
+      max-height: 380px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 0.65rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    th, td {
+      padding: 0.55rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-pane);
+      color: var(--text-secondary);
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+    }
+
+    /* Footer */
+    .footer {
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      padding: 0.85rem 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .footer-link {
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 0.78rem;
+      cursor: pointer;
+      padding: 0;
+    }
+    .footer-link:hover { color: var(--amber); text-decoration: underline; }
+
+    /* Modal for Footer Links */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      max-width: 860px;
+      width: 100%;
+      max-height: 82vh;
+      overflow: auto;
+      padding: 1.25rem 1.5rem;
+      box-shadow: var(--shadow);
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP HEADER BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Enterprise Data Gateway</div>
+        <div class="brand-sub">RBAC Policy &amp; RAG Verification Portal</div>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="font-group" role="group" aria-label="Font size accessibility">
+        <button class="font-btn" data-scale="0.88" onclick="setFontScale(0.88, this)">A-</button>
+        <button class="font-btn active" data-scale="1" onclick="setFontScale(1, this)">A</button>
+        <button class="font-btn" data-scale="1.12" onclick="setFontScale(1.12, this)">A+</button>
+      </div>
+      <div id="healthPill" class="health-pill">
+        <span class="health-dot"></span>
+        <span>PEP Active • Checking Stack...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN STAGE -->
+  <main id="mainStage" class="stage">
+    <!-- PRE-AUTH: SPLIT VERIFICATION GATEWAY -->
+    <section id="gatewayCard" class="split-card" aria-label="RBAC Role Verification Gateway">
+      <!-- LEFT PANE (42%) -->
+      <div class="left-pane">
+        <div>
+          <div class="emblem-box" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <circle cx="12" cy="11" r="2.5"/>
+            </svg>
+          </div>
+          <div class="micro-label">POLICY ENFORCEMENT GATEWAY</div>
+          <h1 class="left-heading">Active Role Verification</h1>
+          <p class="left-desc">
+            All queries are evaluated against strict RBAC policies in the PDP/PEP layer before touching PostgreSQL (<code>pgvector</code>) or the local LLM.
+          </p>
+        </div>
+
+        <div class="enclave-box">
+          <div class="enclave-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            RESTRICTED DATA ENCLAVE
+          </div>
+          <p class="enclave-text">
+            Authorized personnel only. All role verifications, query attempts, and PEP allow/deny decisions are logged to PostgreSQL <code>audit_logs</code>.
+          </p>
+        </div>
+      </div>
+
+      <!-- RIGHT PANE (58%) -->
+      <div class="right-pane">
+        <div class="auth-tabs" role="tablist">
+          <button id="tabBtnPin" class="auth-tab active" onclick="switchAuthTab('pin')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+            Role ID / PIN
+          </button>
+          <button id="tabBtnQuick" class="auth-tab" onclick="switchAuthTab('quick')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            </svg>
+            Quick Test Switcher
+          </button>
+        </div>
+
+        <!-- TAB 1: ROLE ID / PIN FORM -->
+        <form id="pinForm" onsubmit="submitPinAuth(event)">
+          <div class="field-group">
+            <div class="field-label-row">
+              <label class="field-label">SELECT ACTIVE ROLE</label>
+            </div>
+            <div class="role-pills">
+              <button type="button" class="role-pill-btn active" data-role="intern" onclick="selectFormRole('intern')">intern</button>
+              <button type="button" class="role-pill-btn" data-role="analyst" onclick="selectFormRole('analyst')">analyst</button>
+              <button type="button" class="role-pill-btn" data-role="manager" onclick="selectFormRole('manager')">manager</button>
+            </div>
+            <div id="roleScopeNote" class="role-scope-note">Scope: Public catalog, promos &amp; non-sensitive trends</div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <label for="operatorId" class="field-label">OPERATOR ID OR EMAIL</label>
+            </div>
+            <div class="input-wrap">
+              <span class="input-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+              </span>
+              <input id="operatorId" class="input-field" type="text" required placeholder="e.g., intern_01@company.local or analyst_ops" />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <label for="securityPin" class="field-label">SECURITY PIN OR ACCESS TOKEN</label>
+              <button type="button" class="helper-link" onclick="fillDemoCredentials()">Demo Credentials</button>
+            </div>
+            <div class="input-wrap">
+              <span class="input-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+              </span>
+              <input id="securityPin" class="input-field" type="password" required placeholder="Enter role PIN (click Demo Credentials)" />
+              <button type="button" class="eye-btn" aria-label="Show or hide PIN" onclick="togglePinVisibility()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="field-label-row">
+              <label for="captchaInput" class="field-label">SECURITY VERIFICATION (CAPTCHA)</label>
+            </div>
+            <div class="captcha-row">
+              <div id="captchaBox" class="captcha-box" aria-label="CAPTCHA verification image">Loading...</div>
+              <button type="button" class="icon-square-btn" title="Refresh CAPTCHA" onclick="loadCaptcha()">↻</button>
+              <button type="button" class="icon-square-btn" title="Read CAPTCHA aloud" onclick="speakCaptcha()">🔊</button>
+            </div>
+            <input id="captchaInput" class="input-field no-left-icon" type="text" required autocomplete="off" placeholder="Enter verification code" />
+          </div>
+
+          <button id="verifyBtn" type="submit" class="cta-btn">Verify Role &amp; Continue →</button>
+          <div id="authError" class="auth-error"></div>
+        </form>
+
+        <!-- TAB 2: QUICK TEST SWITCHER -->
+        <div id="quickPanel" class="quick-list" style="display:none;">
+          <p class="muted" style="margin:0; font-size:0.82rem; color:var(--text-secondary);">
+            One-click hackathon verification issues a signed HMAC-SHA256 session token and logs the authentication event to <code>audit_logs</code>.
+          </p>
+          <div class="quick-card">
+            <div>
+              <h4>INTERN — Catalog &amp; Public Trend Viewer</h4>
+              <p>Allowed: <code>product</code>, <code>promotions</code>, <code>monthly_sales</code>, public <code>schema</code>. Blocks PII, cost/margin, inventory, payments.</p>
+            </div>
+            <button type="button" class="quick-go" onclick="quickVerify('intern')">Enter as intern →</button>
+          </div>
+          <div class="quick-card">
+            <div>
+              <h4>ANALYST — Commercial &amp; Operations</h4>
+              <p>Adds <code>v_sales_summary</code>, <code>product_ops</code>, <code>price_history</code>, <code>inventory</code>, <code>customer_segments</code>. Blocks raw PII &amp; payments.</p>
+            </div>
+            <button type="button" class="quick-go" onclick="quickVerify('analyst')">Enter as analyst →</button>
+          </div>
+          <div class="quick-card">
+            <div>
+              <h4>MANAGER — Full Business Manager</h4>
+              <p>Full access across all 11 PostgreSQL tables, 3 views, <code>customers</code> PII, <code>payments</code>, and <code>audit_logs</code>.</p>
+            </div>
+            <button type="button" class="quick-go" onclick="quickVerify('manager')">Enter as manager →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POST-VERIFICATION: ACTIVE ROLE WORKSPACE -->
+    <section id="workspaceView" class="workspace">
+      <div class="session-banner">
+        <div>
+          <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+            <span id="wsRoleChip" class="role-chip">INTERN</span>
+            <strong id="wsOperator">intern_01@company.local</strong>
+            <span id="wsExpiry" style="font-size:0.78rem; color:var(--text-secondary);"></span>
+          </div>
+          <div id="wsScopes" class="scope-pills"></div>
+        </div>
+        <button class="lock-btn" onclick="lockSession()">Switch / Lock Role</button>
+      </div>
+
+      <div class="ws-tabs">
+        <button class="ws-tab active" onclick="switchWsTab('rag', this)">RAG &amp; RBAC Query Console</button>
+        <button class="ws-tab" onclick="switchWsTab('sql', this)">SQL View &amp; Column Projection Tester</button>
+        <button class="ws-tab" onclick="switchWsTab('audit', this)">PostgreSQL audit_logs</button>
+      </div>
+
+      <!-- WORKSPACE TAB 1: RAG CONSOLE -->
+      <div id="ws-rag" class="ws-panel active">
+        <div class="panel-card">
+          <label for="ragQuestion" class="field-label">ASK POSTGRESQL + PGVECTOR RAG COPILOT</label>
+          <textarea id="ragQuestion" class="textarea-field" style="margin-top:0.4rem;">Summarize monthly sales trend from 2026-06 to 2026-12</textarea>
+          <div class="presets">
+            <button class="preset-chip" onclick="setQuestion('Summarize monthly sales trend from 2026-06 to 2026-12')">Allow All: 7-Month Sales Trend</button>
+            <button class="preset-chip" onclick="setQuestion('Which promotions ran in 2026 and what products are in the luxury tier?')">Allow All: Promotions &amp; Luxury Catalog</button>
+            <button class="preset-chip" onclick="setQuestion('What is the unit cost, profit margin, and warehouse inventory for ProBook 14 Workstation Laptop?')">Deny Intern / Allow Analyst: Cost &amp; Inventory</button>
+            <button class="preset-chip" onclick="setQuestion('Show customer emails and payment settlement details')">Deny Intern &amp; Analyst / Allow Manager: Customer PII &amp; Payments</button>
+          </div>
+          <div class="controls-row">
+            <select id="wsDocType" class="select-field">
+              <option value="">All role-permitted doc_types</option>
+              <option value="product">product</option>
+              <option value="product_ops">product_ops (analyst+)</option>
+              <option value="monthly_sales">monthly_sales</option>
+              <option value="promotions">promotions</option>
+              <option value="customer_segments">customer_segments (analyst+)</option>
+              <option value="customer_pii">customer_pii (manager)</option>
+              <option value="payments">payments (manager)</option>
+              <option value="schema">schema</option>
+            </select>
+            <select id="wsTopK" class="select-field">
+              <option value="1">top_k = 1</option>
+              <option value="2">top_k = 2</option>
+              <option value="3">top_k = 3</option>
+              <option value="4" selected>top_k = 4</option>
+              <option value="5">top_k = 5</option>
+            </select>
+            <select id="wsModel" class="select-field">
+              <option value="gemma4:e4b">gemma4:e4b (Fast CPU)</option>
+              <option value="gemma4:12b">gemma4:12b (Full CPU)</option>
+            </select>
+            <button id="wsSearchBtn" class="secondary-btn" onclick="executeRagSearch()">Vector Search Only</button>
+            <button id="wsAskBtn" class="cta-btn" style="width:auto; margin-top:0; padding:0.6rem 1.2rem;" onclick="executeRagAsk()">Enforce PEP &amp; Ask LLM →</button>
+          </div>
+        </div>
+
+        <div id="ragOutputPanel" class="panel-card" style="display:none;"></div>
+
+        <div class="panel-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>Recent <code>audit_logs</code> Events</strong>
+            <button class="secondary-btn" onclick="refreshAuditLogs()">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Timestamp</th><th>Role</th><th>Action</th><th>Resource</th><th>Decision</th><th>Count</th><th>Reason</th></tr>
+              </thead>
+              <tbody id="inlineAuditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- WORKSPACE TAB 2: SQL TEMPLATES -->
+      <div id="ws-sql" class="ws-panel">
+        <div class="panel-card">
+          <div id="sqlGrid" class="template-grid"></div>
+        </div>
+        <div id="sqlOutputPanel" class="panel-card" style="display:none;"></div>
+      </div>
+
+      <!-- WORKSPACE TAB 3: FULL AUDIT LOGS -->
+      <div id="ws-audit" class="ws-panel">
+        <div class="panel-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>PostgreSQL <code>audit_logs</code> Stream</strong>
+            <button class="secondary-btn" onclick="refreshAuditLogs()">Refresh Logs</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Timestamp</th><th>Role</th><th>Action</th><th>Resource</th><th>Decision</th><th>Count</th><th>Reason &amp; Detail</th></tr>
+              </thead>
+              <tbody id="fullAuditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER BAR -->
+  <footer class="footer">
+    <div>Local RBAC + pgvector RAG Stack • FastAPI PEP/PDP + Ollama</div>
+    <div class="footer-links">
+      <button class="footer-link" onclick="openInfoModal('matrix')">RBAC Matrix</button>
+      <span>|</span>
+      <button class="footer-link" onclick="openInfoModal('audit')">Audit Logs</button>
+      <span>|</span>
+      <button class="footer-link" onclick="openInfoModal('schema')">Schema Scope</button>
+    </div>
+  </footer>
+
+  <!-- MODAL FOR FOOTER LINKS -->
+  <div id="infoModal" class="modal-backdrop" onclick="if (event.target === this) closeInfoModal()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <h3 id="modalTitle" style="margin:0;">RBAC Information</h3>
+        <button class="secondary-btn" onclick="closeInfoModal()">Close</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    let selectedRole = 'intern';
+    let captchaToken = '';
+    let captchaSpoken = '';
+    let sessionState = null;
+    let matrixData = null;
+
+    const ROLE_NOTES = {
+      intern: 'Scope: Public catalog, promos & non-sensitive trends (no cost, inventory, raw orders, or PII)',
+      analyst: 'Scope: Commercial analytics, v_sales_summary, price history & warehouse stock (no raw PII or payments)',
+      manager: 'Scope: Full read access across all 11 tables, 3 views, customers PII, payments & audit_logs'
+    };
+
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function setFontScale(scale, btn) {
+      document.documentElement.style.setProperty('--font-scale', String(scale));
+      document.querySelectorAll('.font-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function switchAuthTab(tab) {
+      document.getElementById('tabBtnPin').classList.toggle('active', tab === 'pin');
+      document.getElementById('tabBtnQuick').classList.toggle('active', tab === 'quick');
+      document.getElementById('pinForm').style.display = tab === 'pin' ? 'block' : 'none';
+      document.getElementById('quickPanel').style.display = tab === 'quick' ? 'flex' : 'none';
+    }
+
+    function selectFormRole(role) {
+      selectedRole = role;
+      document.querySelectorAll('.role-pill-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.role === role);
+      });
+      document.getElementById('roleScopeNote').textContent = ROLE_NOTES[role] || '';
+    }
+
+    function fillDemoCredentials() {
+      const creds = {
+        intern: { id: 'intern_01@company.local', pin: 'INT-2026' },
+        analyst: { id: 'analyst_ops@company.local', pin: 'ANL-2026' },
+        manager: { id: 'manager_lead@company.local', pin: 'MGR-2026' }
+      }[selectedRole];
+      document.getElementById('operatorId').value = creds.id;
+      document.getElementById('securityPin').value = creds.pin;
+    }
+
+    function togglePinVisibility() {
+      const inp = document.getElementById('securityPin');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    async function loadCaptcha() {
+      const box = document.getElementById('captchaBox');
+      box.textContent = 'Loading...';
+      const resp = await fetch('/api/auth/captcha');
+      const data = await resp.json();
+      captchaToken = data.captcha_token;
+      captchaSpoken = data.spoken_hint;
+      box.innerHTML = data.captcha_svg;
+      document.getElementById('captchaInput').value = '';
+    }
+
+    function speakCaptcha() {
+      if ('speechSynthesis' in window && captchaSpoken) {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance('Verification code: ' + captchaSpoken);
+        utt.rate = 0.85;
+        window.speechSynthesis.speak(utt);
+      } else if (captchaSpoken) {
+        alert('Verification code: ' + captchaSpoken);
+      }
+    }
+
+    async function submitPinAuth(ev) {
+      ev.preventDefault();
+      const errBox = document.getElementById('authError');
+      errBox.style.display = 'none';
+      const btn = document.getElementById('verifyBtn');
+      btn.disabled = true;
+      try {
+        const resp = await fetch('/api/auth/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            role: selectedRole,
+            operator_id: document.getElementById('operatorId').value,
+            pin: document.getElementById('securityPin').value,
+            captcha_input: document.getElementById('captchaInput').value,
+            captcha_token: captchaToken,
+            quick_switch: false
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          const msg = data.detail?.reason || data.detail || 'Verification failed.';
+          errBox.textContent = msg;
+          errBox.style.display = 'block';
+          await loadCaptcha();
+          return;
+        }
+        enterWorkspace(data);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function quickVerify(role) {
+      const resp = await fetch('/api/auth/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role, quick_switch: true })
+      });
+      const data = await resp.json();
+      if (resp.ok && data.verified) {
+        enterWorkspace(data);
+      }
+    }
+
+    function enterWorkspace(sessionData) {
+      sessionState = sessionData;
+      sessionStorage.setItem('rbac_session', JSON.stringify(sessionData));
+      document.getElementById('gatewayCard').style.display = 'none';
+      document.getElementById('workspaceView').style.display = 'flex';
+      document.getElementById('mainStage').classList.add('workspace-mode');
+
+      document.getElementById('wsRoleChip').textContent = sessionData.role.toUpperCase();
+      document.getElementById('wsOperator').textContent = sessionData.operator_id;
+      const expStr = new Date(sessionData.expires_at * 1000).toLocaleTimeString();
+      document.getElementById('wsExpiry').textContent = `Token expires ${expStr}`;
+
+      const scopes = [
+        ...sessionData.allowed_doc_types.map(d => `doc_type:${d}`),
+        ...sessionData.allowed_relations.map(r => `rel:${r}`)
+      ];
+      document.getElementById('wsScopes').innerHTML = scopes
+        .map(s => `<span class="scope-pill">${esc(s)}</span>`)
+        .join('');
+
+      renderSqlGrid();
+      refreshAuditLogs();
+    }
+
+    function lockSession() {
+      sessionState = null;
+      sessionStorage.removeItem('rbac_session');
+      document.getElementById('workspaceView').style.display = 'none';
+      document.getElementById('gatewayCard').style.display = 'grid';
+      document.getElementById('mainStage').classList.remove('workspace-mode');
+      document.getElementById('ragOutputPanel').style.display = 'none';
+      document.getElementById('sqlOutputPanel').style.display = 'none';
+      loadCaptcha();
+    }
+
+    function switchWsTab(name, btn) {
+      document.querySelectorAll('.ws-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.ws-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('ws-' + name).classList.add('active');
+      if (name === 'audit') refreshAuditLogs();
+    }
+
+    function setQuestion(q) {
+      document.getElementById('ragQuestion').value = q;
+    }
+
+    function authHeaders() {
+      return {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + (sessionState?.session_token || '')
+      };
+    }
+
+    async function executeRagSearch() {
+      const query = document.getElementById('ragQuestion').value.trim();
+      const docType = document.getElementById('wsDocType').value || null;
+      const topK = Number(document.getElementById('wsTopK').value);
+      const out = document.getElementById('ragOutputPanel');
+      out.style.display = 'block';
+      out.innerHTML = '<div style="color:var(--text-secondary);">Evaluating PEP &amp; searching pgvector...</div>';
+      const resp = await fetch('/api/rag/search', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ query, doc_type: docType, top_k: topK })
+      });
+      if (resp.status === 401) { lockSession(); return; }
+      const data = await resp.json();
+      renderRagResult(data, false);
+      refreshAuditLogs();
+    }
+
+    async function executeRagAsk() {
+      const question = document.getElementById('ragQuestion').value.trim();
+      const docType = document.getElementById('wsDocType').value || null;
+      const topK = Number(document.getElementById('wsTopK').value);
+      const model = document.getElementById('wsModel').value;
+      const out = document.getElementById('ragOutputPanel');
+      const btn = document.getElementById('wsAskBtn');
+      btn.disabled = true;
+      out.style.display = 'block';
+      out.innerHTML = `<div style="color:var(--text-secondary);">Running PEP check &amp; ${esc(model)} (unauthorized requests return DENY immediately)...</div>`;
+      try {
+        const resp = await fetch('/api/ask', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ question, doc_type: docType, top_k: topK, model })
+        });
+        if (resp.status === 401) { lockSession(); return; }
+        const data = await resp.json();
+        renderRagResult(data, true);
+      } finally {
+        btn.disabled = false;
+        refreshAuditLogs();
+      }
+    }
+
+    function renderRagResult(data, includeAnswer) {
+      const out = document.getElementById('ragOutputPanel');
+      const dec = data.decision || 'DENY';
+      const chunksHtml = (data.hits || []).map(h => `
+        <div class="chunk-item">
+          <div class="chunk-meta">
+            <span>${esc(h.doc_key)} (${esc(h.doc_type)} • ${esc(h.source_table)} • chunk ${esc(h.chunk_index)})</span>
+            <span>similarity = ${esc(h.similarity)}</span>
+          </div>
+          <pre class="code-block" style="margin-top:0;">${esc(h.content)}</pre>
+        </div>
+      `).join('');
+
+      out.innerHTML = `
+        <div class="pep-banner ${dec}">
+          <span class="pep-badge ${dec}">PEP: ${dec}</span>
+          <strong>role=${esc(data.role)} | resource=${esc(data.resource)} | audit_id=${esc(data.audit_id)}</strong>
+          <div style="margin-top:0.3rem;">${esc(data.reason)}</div>
+        </div>
+        ${includeAnswer ? `<div><strong>LLM Response</strong><pre class="code-block">${esc(data.answer)}</pre></div>` : ''}
+        ${chunksHtml ? `<div style="margin-top:0.9rem;"><strong>Retrieved pgvector Chunks (${data.hits.length})</strong>${chunksHtml}</div>` : ''}
+      `;
+    }
+
+    function renderSqlGrid() {
+      if (!matrixData || !sessionState) return;
+      const role = sessionState.role;
+      const grid = document.getElementById('sqlGrid');
+      grid.innerHTML = matrixData.sql_templates.map(t => {
+        const a = t.access_by_role[role];
+        const status = a.allowed ? 'ALLOW' : 'DENY';
+        return `
+          <div class="template-card">
+            <div>
+              <div style="display:flex; justify-content:space-between; gap:0.5rem; align-items:center; margin-bottom:0.3rem;">
+                <strong style="font-size:0.88rem;">${esc(t.title)}</strong>
+                <span class="pep-badge ${status}">${status}</span>
+              </div>
+              <div style="font-size:0.78rem; color:var(--text-secondary);">${esc(t.description)}</div>
+              <div style="font-size:0.74rem; color:var(--text-muted); margin-top:0.4rem;">
+                ${a.allowed ? `Projected: <code>${esc(a.columns.join(', '))}</code>` : `Blocked by PDP for <code>${esc(role)}</code>`}
+              </div>
+            </div>
+            <button class="secondary-btn" onclick="executeSqlTemplate('${esc(t.query_id)}')">Run ${esc(t.query_id)}</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function executeSqlTemplate(queryId) {
+      const out = document.getElementById('sqlOutputPanel');
+      out.style.display = 'block';
+      out.innerHTML = '<div style="color:var(--text-secondary);">Executing PEP check and PostgreSQL query...</div>';
+      const resp = await fetch('/api/sql', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ query_id: queryId })
+      });
+      if (resp.status === 401) { lockSession(); return; }
+      const data = await resp.json();
+      const dec = data.decision || 'DENY';
+      let tableHtml = '';
+      if (data.allowed && data.rows?.length) {
+        const head = data.columns.map(c => `<th>${esc(c)}</th>`).join('');
+        const body = data.rows.map(r => `<tr>${data.columns.map(c => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('');
+        tableHtml = `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+      }
+      out.innerHTML = `
+        <div class="pep-banner ${dec}">
+          <span class="pep-badge ${dec}">PEP: ${dec}</span>
+          <strong>role=${esc(data.role)} | resource=${esc(data.resource)} | audit_id=${esc(data.audit_id)}</strong>
+          <div style="margin-top:0.3rem;">${esc(data.reason)}</div>
+        </div>
+        ${data.sql ? `<div><strong>Projected SQL</strong><pre class="code-block">${esc(data.sql)}</pre></div>` : ''}
+        ${tableHtml}
+      `;
+      refreshAuditLogs();
+    }
+
+    async function refreshAuditLogs() {
+      const resp = await fetch('/api/audit-logs?limit=30');
+      const data = await resp.json();
+      const rowsHtml = (data.logs || []).map(l => `
+        <tr>
+          <td>${esc(l.audit_id)}</td>
+          <td>${esc(l.event_ts)}</td>
+          <td><strong>${esc(l.actor_role)}</strong></td>
+          <td><code>${esc(l.action)}</code></td>
+          <td><code>${esc(l.resource)}</code></td>
+          <td><span class="pep-badge ${esc(l.decision)}">${esc(l.decision)}</span></td>
+          <td>${esc(l.result_count)}</td>
+          <td>${esc(l.reason)}</td>
+        </tr>
+      `).join('');
+      const b1 = document.getElementById('inlineAuditBody');
+      const b2 = document.getElementById('fullAuditBody');
+      if (b1) b1.innerHTML = rowsHtml;
+      if (b2) b2.innerHTML = rowsHtml;
+    }
+
+    async function openInfoModal(kind) {
+      const modal = document.getElementById('infoModal');
+      const title = document.getElementById('modalTitle');
+      const body = document.getElementById('modalBody');
+      modal.classList.add('open');
+
+      if (!matrixData) {
+        matrixData = await (await fetch('/api/matrix')).json();
+      }
+      if (kind === 'matrix') {
+        title.textContent = 'v1 RBAC Access Matrix (intern / analyst / manager)';
+        body.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Resource / Template</th><th>intern</th><th>analyst</th><th>manager</th></tr></thead>
+              <tbody>
+                ${matrixData.sql_templates.map(t => `
+                  <tr>
+                    <td><strong>${esc(t.query_id)}</strong><div style="color:var(--text-muted)">${esc(t.resource)}</div></td>
+                    ${['intern', 'analyst', 'manager'].map(r => {
+                      const a = t.access_by_role[r];
+                      return a.allowed
+                        ? `<td><span class="pep-badge ALLOW">ALLOW</span><div>${esc(a.columns.join(', '))}</div></td>`
+                        : `<td><span class="pep-badge DENY">DENY</span></td>`;
+                    }).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (kind === 'audit') {
+        title.textContent = 'PostgreSQL audit_logs (Latest 25 Events)';
+        const logs = (await (await fetch('/api/audit-logs?limit=25')).json()).logs || [];
+        body.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Role</th><th>Action</th><th>Resource</th><th>Decision</th><th>Reason</th></tr></thead>
+              <tbody>
+                ${logs.map(l => `
+                  <tr>
+                    <td>${esc(l.audit_id)}</td>
+                    <td><strong>${esc(l.actor_role)}</strong></td>
+                    <td><code>${esc(l.action)}</code></td>
+                    <td><code>${esc(l.resource)}</code></td>
+                    <td><span class="pep-badge ${esc(l.decision)}">${esc(l.decision)}</span></td>
+                    <td>${esc(l.reason)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        title.textContent = 'Permitted RAG Scopes & PostgreSQL Schema Relations';
+        body.innerHTML = ['intern', 'analyst', 'manager'].map(r => `
+          <div style="border:1px solid var(--border); border-radius:10px; padding:0.85rem; margin-bottom:0.75rem;">
+            <strong style="text-transform:uppercase;">${esc(r)}</strong>
+            <div style="margin-top:0.35rem; font-size:0.8rem;">
+              <strong>RAG doc_types:</strong> <code>${esc((matrixData.rag_doc_types_by_role[r] || []).join(', '))}</code>
+            </div>
+            <div style="margin-top:0.25rem; font-size:0.8rem;">
+              <strong>Tables &amp; Views:</strong> <code>${esc((matrixData.schema_relations_by_role[r] || []).join(', '))}</code>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function closeInfoModal() {
+      document.getElementById('infoModal').classList.remove('open');
+    }
+
+    async function refreshHealth() {
+      try {
+        const h = await (await fetch('/api/health')).json();
+        const pill = document.getElementById('healthPill');
+        const ok = h.postgres_pgvector && h.ollama;
+        pill.innerHTML = `
+          <span class="health-dot" style="background:${ok ? '#10B981' : '#F59E0B'}"></span>
+          <span>PEP Active • ${h.indexed_chunks} pgvector chunks • Ollama ${h.ollama ? 'Ready' : 'Offline'}</span>
+        `;
+      } catch {
+        document.getElementById('healthPill').textContent = 'PEP Status Unavailable';
+      }
+    }
+
+    async function boot() {
+      matrixData = await (await fetch('/api/matrix')).json();
+      await Promise.all([loadCaptcha(), refreshHealth()]);
+      const saved = sessionStorage.getItem('rbac_session');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          const check = await fetch('/api/auth/session', {
+            headers: { 'Authorization': 'Bearer ' + parsed.session_token }
+          });
+          if (check.ok) {
+            enterWorkspace(parsed);
+          } else {
+            sessionStorage.removeItem('rbac_session');
+          }
+        } catch {
+          sessionStorage.removeItem('rbac_session');
+        }
+      }
+    }
+    boot();
+  </script>
+</body>
+</html>

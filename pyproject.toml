@@ -1,0 +1,24 @@
+[project]
+name = "the-hackathon"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Krishna Mishra", email = "krishnamishra04092007@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.165.2",
+    "numpy>=2.5.5",
+    "pg8000>=1.31.8",
+    "pgvector>=0.5.1",
+    "requests>=2.34.2",
+    "uvicorn>=0.56.0",
+]
+
+[project.scripts]
+the-hackathon = "the_hackathon:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
